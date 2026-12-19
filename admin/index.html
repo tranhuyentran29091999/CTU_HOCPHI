@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quản lý học phí – Đại học Cần Thơ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+  <script src="../assets/vendor/qrcode.js"></script>
+  <script src="../assets/vendor/chart.umd.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <div class="brand">
+        <div class="seal">CTU</div>
+        <div><b>Đại học Cần Thơ</b><small>Phòng Tài chính</small></div>
+      </div>
+      <nav id="nav">
+        <a href="#/" data-r="dashboard"><span class="material-symbols-outlined">space_dashboard</span>Tổng quan</a>
+        <a href="#/students" data-r="students"><span class="material-symbols-outlined">groups</span>Sinh viên / Học viên</a>
+        <a href="#/terms" data-r="terms"><span class="material-symbols-outlined">qr_code_2</span>Học kỳ &amp; mã QR</a>
+        <a href="#/transactions" data-r="transactions"><span class="material-symbols-outlined">receipt_long</span>Giao dịch<span class="count" id="txCount" hidden></span></a>
+        <a href="#/invoices" data-r="invoices"><span class="material-symbols-outlined">description</span>Hoá đơn</a>
+      </nav>
+      <div class="foot">
+        <div>Dữ liệu demo lưu trong trình duyệt.</div>
+        <div style="margin-top:6px"><a href="../gmail/index.html" target="_blank">Mở hộp thư sinh viên ↗</a></div>
+        <div style="margin-top:6px"><a href="#" id="resetBtn">Đặt lại dữ liệu demo</a></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="top">
+        <div>
+          <div class="crumb" id="crumb">Phòng Tài chính</div>
+          <h1 id="title">Tổng quan</h1>
+        </div>
+        <div class="sp"></div>
+        <div class="term-pill" id="termPill"></div>
+        <div class="user"><div class="av">KT</div><div><b>Kế toán viên</b><div class="muted small">ketoan@ctu.edu.vn</div></div></div>
+      </header>
+      <section class="content" id="view"></section>
+    </main>
+  </div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="../assets/js/vietqr.js"></script>
+  <script src="../assets/js/store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

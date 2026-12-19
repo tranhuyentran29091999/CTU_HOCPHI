@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hoá đơn điện tử – Đại học Cần Thơ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="../assets/vendor/qrcode.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9edf4; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #1b2440; font-size: 13px; }
+    .bar { position: sticky; top: 0; background: #0b3a8c; color: #fff; display: flex; align-items: center; gap: 12px; padding: 10px 20px; }
+    .bar .sp { flex: 1; }
+    .bar button { font: inherit; background: #fff; color: #0b3a8c; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+    .paper { width: 210mm; min-height: 297mm; margin: 24px auto; background: #fff; padding: 16mm 16mm 14mm; box-shadow: 0 6px 30px rgba(0,0,0,.12); position: relative; }
+    .paper::before { content: ''; position: absolute; inset: 8mm; border: 1.5px solid #0b3a8c; pointer-events: none; }
+    .paper::after { content: 'ĐÃ THANH TOÁN'; position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 64px; font-weight: 800; color: rgba(18, 128, 92, .08); letter-spacing: 6px; pointer-events: none; white-space: nowrap; }
+    .head { display: flex; gap: 16px; align-items: flex-start; }
+    .seal { width: 64px; height: 64px; border-radius: 50%; background: #0b3a8c; color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+    .head .org { flex: 1; line-height: 1.6; }
+    .head .org b { font-size: 15px; color: #0b3a8c; }
+    .meta { text-align: right; line-height: 1.7; }
+    h1 { text-align: center; color: #c0352b; font-size: 22px; margin: 22px 0 2px; letter-spacing: .5px; }
+    .sub { text-align: center; color: #6b7591; margin-bottom: 18px; }
+    .info { display: grid; grid-template-columns: 170px 1fr; gap: 6px 10px; margin: 14px 0; line-height: 1.5; }
+    .info dt { color: #6b7591; }
+    .info dd { margin: 0; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #c9d1e2; padding: 8px 10px; }
+    th { background: #eef3fc; font-weight: 600; font-size: 12px; }
+    td.r { text-align: right; }
+    td.c { text-align: center; }
+    tr.sum td { font-weight: 700; background: #fafbfe; }
+    .words { margin-top: 10px; font-style: italic; }
+    .sign { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 30px; }
+    .sign .stamp { margin: 14px auto 0; width: 210px; border: 2px solid #c0352b; color: #c0352b; border-radius: 8px; padding: 8px; font-size: 11px; line-height: 1.5; transform: rotate(-3deg); }
+    .foot { position: absolute; left: 16mm; right: 16mm; bottom: 14mm; display: flex; gap: 14px; align-items: center; border-top: 1px dashed #c9d1e2; padding-top: 10px; font-size: 11px; color: #6b7591; }
+    .foot svg { width: 72px; height: 72px; }
+    .notfound { text-align: center; padding: 80px; }
+    @media print { body { background: #fff; } .bar { display: none; } .paper { margin: 0; box-shadow: none; width: auto; min-height: auto; height: 271mm; } }
+  </style>
+</head>
+<body>
+  <div class="bar"><b>Hoá đơn điện tử</b><span id="bn"></span><span class="sp"></span><button onclick="window.print()">In / Lưu PDF</button></div>
+  <div id="root"></div>
+  <script src="../assets/js/vietqr.js"></script>
+  <script src="../assets/js/store.js"></script>
+  <script>
+    (function () {
+      const { fmt } = Store;
+      const db = Store.load();
+      const no = new URLSearchParams(location.search).get('no');
+      const inv = db.invoices.find((i) => i.no === no);
+      const root = document.getElementById('root');
+      if (!inv) { root.innerHTML = '<div class="paper notfound">Không tìm thấy hoá đơn số ' + (no || '') + '</div>'; return; }
+      const tx = db.transactions.find((t) => t.id === inv.txId);
+      const b = db.bills.find((x) => x.id === inv.billId);
+      const s = db.students.find((x) => x.id === inv.studentId);
+      const S = db.school;
+      document.getElementById('bn').textContent = '· ' + inv.series + ' · ' + inv.no;
+      document.title = 'Hoá đơn ' + inv.no + ' – ' + s.name;
+      const d = new Date(inv.issuedAt);
+      const lookup = 'CTU-' + inv.series + '-' + inv.no + '-' + VietQR.crc16(inv.txId + inv.amount);
+
+      // Dòng hàng: nếu nộp đủ thì tách chi tiết, nếu nộp một phần thì 1 dòng
+      let lines;
+      const full = inv.amount === b.total && b.paid === b.total && db.transactions.filter((t) => t.billId === b.id).length === 1;
+      if (full) {
+        lines = [[`Học phí ${b.termName} (${b.credits} tín chỉ)`, 'Tín chỉ', b.credits, b.unitPrice, b.tuition]];
+        if (b.discount) lines.push([`Miễn giảm học phí ${b.discountRate * 100}%`, '', '', '', -b.discount]);
+        if (b.insurance) lines.push(['Bảo hiểm y tế sinh viên', 'Thẻ', 1, b.insurance, b.insurance]);
+        if (b.prevDebt) lines.push(['Học phí còn nợ các kỳ trước', '', '', '', b.prevDebt]);
+      } else {
+        lines = [[`Nộp học phí ${b.termName} (đợt nộp ${fmt.date(inv.issuedAt)})`, 'Lần', 1, inv.amount, inv.amount]];
+      }
+
+      root.innerHTML = `<div class="paper">
+        <div class="head">
+          <div class="seal">CTU</div>
+          <div class="org"><b>${S.name.toUpperCase()}</b><br>${S.address}<br>Mã số thuế: ${S.taxCode}<br>Tài khoản: ${S.bank.account} – ${S.bank.name}</div>
+          <div class="meta">Mẫu số: 01GTKT<br>Ký hiệu: <b>${inv.series}</b><br>Số: <b style="color:#c0352b;font-size:15px">${inv.no}</b></div>
+        </div>
+        <h1>HOÁ ĐƠN ĐIỆN TỬ</h1>
+        <div class="sub">(Biên lai thu học phí) · Ngày ${String(d.getDate()).padStart(2, '0')} tháng ${String(d.getMonth() + 1).padStart(2, '0')} năm ${d.getFullYear()}</div>
+        <dl class="info">
+          <dt>Họ tên người nộp:</dt><dd>${s.name}</dd>
+          <dt>Mã số SV/HV:</dt><dd>${s.id} · ${s.type === 'CH' ? 'Học viên cao học' : 'Sinh viên đại học'}</dd>
+          <dt>Lớp / Khoa:</dt><dd>${s.className} · ${s.faculty}</dd>
+          <dt>Email:</dt><dd>${s.email}</dd>
+          <dt>Hình thức thanh toán:</dt><dd>${tx.method}${tx.method === 'VietQR' ? ` · Mã GD ngân hàng ${tx.bankRef}` : ''}</dd>
+          <dt>Mã giao dịch:</dt><dd>${tx.id} · ${fmt.dateTime(tx.time)}</dd>
+        </dl>
+        <table>
+          <thead><tr><th style="width:40px">STT</th><th>Nội dung thu</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+          <tbody>
+            ${lines.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${l[0]}</td><td class="c">${l[1]}</td><td class="c">${l[2]}</td><td class="r">${l[3] ? fmt.num(l[3]) : ''}</td><td class="r">${fmt.num(l[4])}</td></tr>`).join('')}
+            <tr class="sum"><td colspan="5" class="r">Tổng cộng tiền thanh toán</td><td class="r">${fmt.num(inv.amount)}</td></tr>
+          </tbody>
+        </table>
+        <div class="words">Số tiền viết bằng chữ: <b>${Store.moneyToWords(inv.amount)}.</b></div>
+        <div class="sign">
+          <div><b>Người nộp tiền</b><div style="color:#6b7591;font-size:12px">(Đã thanh toán điện tử)</div></div>
+          <div><b>Đơn vị thu tiền</b><div style="color:#6b7591;font-size:12px">(Ký điện tử)</div>
+            <div class="stamp"><b>Signature Valid ✓</b><br>Ký bởi: ${S.name.toUpperCase()}<br>Ngày ký: ${fmt.dateTime(inv.issuedAt)}</div></div>
+        </div>
+        <div class="foot">${VietQR.toSvg(lookup, 2)}<div>Mã tra cứu hoá đơn: <b>${lookup}</b><br>Hoá đơn được xuất tự động bởi hệ thống thu học phí ngay khi nhận thanh toán.<br><i>Bản demo – không có giá trị pháp lý.</i></div></div>
+      </div>`;
+    })();
+  </script>
+</body>
+</html>

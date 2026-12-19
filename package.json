@@ -1,0 +1,10 @@
+{
+  "name": "qr-autogen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demo thu học phí bằng VietQR – Đại học Cần Thơ (HTML tĩnh)",
+  "scripts": {
+    "start": "bash start.sh",
+    "dev": "bash start.sh"
+  }
+}
